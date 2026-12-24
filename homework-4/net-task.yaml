@@ -1,0 +1,27 @@
+# A sandbox that may reach one site only. Used in the homework report, README.md.
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata:
+  name: only-github
+  atespace: default
+spec:
+  egress:
+    - https:
+        hostnames: ["github.com"]
+---
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  name: net-task
+  atespace: default
+spec:
+  profile:
+    image: "alpine:3.21@sha256:bc21487101ae47172509130ee1092cc273a831968d64b617776d1f69c81e42ab"
+  gateway:
+    name: only-github
+  commands: ["sh", "-c", "echo ready"]
+  env:
+    # The egress gateway terminates TLS, so the task has to trust its CA.
+    - name: SSL_CERT_FILE
+      value: /run/ate/egress-trust-bundle/trust-bundle.pem
+  debug: true  # needed for `ax ssh`

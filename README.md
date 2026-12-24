@@ -6,7 +6,8 @@
 
 ## This fork: lab-4
 
-Homework 4 of the "Always-on Agents" course, based on `feat/ax-studio`. What differs:
+Homework 4 of the "Always-on Agents" course, based on `feat/ax-studio`.
+**[Read the report](homework-4/README.md).** What differs:
 
 - **Flux follows this branch**, not an OCI artifact (`bootstrap/flux.tf`). Push a commit and the
   cluster picks it up in a minute or two; a change in `alwayson/chart` also needs a new version in its `Chart.yaml`.
