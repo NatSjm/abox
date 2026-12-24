@@ -3,14 +3,13 @@
 | # | Task | Result |
 |---|---|---|
 | 1 | Reproduce the demo | ✅ investigation and reflection work; ⚠️ reasoning started and hit the daily limit of a free Gemini key |
-| 3 | Choose the workflow that fits my tasks | ✅ [a fix that waits for a person's approval](#2-the-workflow-i-chose), a design |
 
 The stand ran in a GitHub Codespace with `make run`. This branch, `lab-5`, is based on
 `feat/temporal-demo`.
 
 ---
 
-## 1. The demo
+## The demo
 
 ### What I changed to run it in a fork
 
@@ -59,37 +58,3 @@ The leader and the spots talk in Matrix rooms. The investigation spot found the 
 | The chat said the issue was "first seen about 19 minutes ago", though the events had started 2 minutes before | A mistake of the model: its next answer gives the right time | Left as it is |
 
 ![Matrix: the team room, where the chat answered without an investigation](screenshots/06-chat-team.png)
-
----
-
-## 2. The workflow I chose
-
-**A fix that waits for a person's approval.** In the demo the agent finds the cause and stops: its
-access to the cluster is read-only, and a person runs the fix by hand. This workflow closes that gap
-and still leaves the decision to a person. It is a design, not code.
-
-```mermaid
-flowchart TD
-    A[RCA found the cause] --> B[Propose a fix:<br/>nginx:no-such-tag → nginx:1.27]
-    B --> C{Does the tag exist<br/>in the registry?}
-    C -- no --> B
-    C -- yes --> D[Ask in the chat]
-    D --> E{Wait for an answer}
-    E -- rejected, or 30 min passed --> F[Change nothing, tell the team]
-    E -- approved --> G[Apply the fix]
-    G --> H{Is the application Ready<br/>within 2 min?}
-    H -- yes --> I[Close the issue, save to memory]
-    H -- no --> J[Roll back, tell the team]
-```
-
-| What it needs | What Temporal gives |
-|---|---|
-| Wait for a person for minutes or hours | A signal together with a durable timer |
-| Survive a restart of the agent while waiting | State is kept in Temporal, not in the pod |
-| Undo a fix that did not help | Compensation, the saga pattern |
-| Know who approved what | The event history of the workflow |
-
-Why not the others:
-
-- **RCA and watch** is already in the demo, and it only observes.
-- **Polling**, for example for new versions of an image, is useful but simpler: a schedule is enough.
