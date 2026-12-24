@@ -1,9 +1,8 @@
 # FluxInstance applied by the flux-operator-bootstrap Job with create-if-missing
 # semantics. Equivalent to what the flux-instance Helm chart used to render.
 #
-# .spec.sync is intentionally unset: the cluster does not sync from Git. The
-# ResourceSetInputProvider + ResourceSet in flux.tf drive an OCIRepository that
-# tracks the latest semver tag of the releases artifact instead.
+# .spec.sync is intentionally unset: the ResourceSet in flux.tf makes the
+# GitRepository and the Kustomizations.
 apiVersion: fluxcd.controlplane.io/v1
 kind: FluxInstance
 metadata:

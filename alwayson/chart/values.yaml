@@ -9,6 +9,10 @@ xrayMap: abox-services
 # Where the notes of the x-ray tenant "alwayson" are searched. The default,
 # "session", is the map of a server without tenants.
 xrayMemoryMap: mem.alwayson
+# The pod's own models. Small ones: chat, reflection and the spots share one
+# Gemini key, and quotas are counted per model.
+chatModel: gemini-3.5-flash-lite
+reflectionModel: gemini-3.5-flash-lite
 pod:
   # In-cluster, with the pod's own x-ray key (Secret alwayson-xray).
   xrayURL: http://xray.xray.svc.cluster.local/mcp/t/alwayson
@@ -39,9 +43,10 @@ durable:
   temporal: temporal.temporal.svc.cluster.local:7233
   # Spots reach Temporal through the gateway; the egress gateway adds the key.
   agentTemporal: agentgateway-external.agentgateway-system.svc.cluster.local:443
-  # The model of the leader and the spots. Claude is reached by Workload
-  # Identity Federation (see scripts/seed.sh); the ids are not in this file.
-  model: claude-haiku-5-5
+  # The model of the spots. gemini-*: the key of `make seed`, which the egress
+  # gateway adds. claude-*: Workload Identity Federation (see scripts/seed.sh),
+  # which needs an Anthropic organization; the ids are not in this file.
+  model: gemini-3.8-flash
   anthropicIssuer: https://alwayson.abox.internal
   # The loops on Temporal. Each pass is a sub-agent on ATE: reflection looks for
   # patterns in the issues that changed, reasoning builds knowledge from issues
@@ -72,7 +77,8 @@ durable:
   # failures, has a sub-agent propose one rule, and removes it again if it did
   # not help. off, propose (a person approves each rule: make rsi-approve) or apply.
   rsi:
-    mode: propose
+    # Off in this fork: it needs ego's online evaluation (releases/ego.yaml).
+    mode: "off"
     interval: 15m
     egoURL: http://ego.ego.svc.cluster.local:8001/mcp
   # Tools a spot offers the model. Not k8s configuration_view: it returns

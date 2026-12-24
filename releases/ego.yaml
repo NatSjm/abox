@@ -1,8 +1,7 @@
 # ego: scores agents from their OpenTelemetry traces (evaluations, findings,
 # the ego MCP tools). The trial install of its README: sign-in off, Vertex AI
-# off, OTLP pushes need a bearer token. Online evaluation is on, with a Gemini
-# judge on the key `make seed` copies to the Secret ego-judge, under a daily
-# token cap.
+# off, OTLP pushes need a bearer token. Online evaluation is off in this fork:
+# its Gemini judge would use the quota of the agents it scores.
 #
 # Reach the UI with: kubectl -n ego port-forward svc/ego 8001:8001
 # Send traces to ego.ego.svc:4318 (OTLP/HTTP) or :4317 (gRPC) with the header
@@ -72,7 +71,7 @@ spec:
       # quiet minutes here, 30 by default.
       - {name: EGO_SEGMENT_IDLE, value: 2m}
     online:
-      enabled: true
+      enabled: false
       config:
         budget:
           judgeTokensPerDay: 300000

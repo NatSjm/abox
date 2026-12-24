@@ -4,6 +4,34 @@
 
 `make run` gives you a local Kubernetes cluster with everything an AI project needs: an AI-aware API gateway, a sandboxed agent runtime, agent evaluation, and agent memory — ready to use.
 
+## This fork: lab-5
+
+Homework 5 of the "Always-on Agents" course, based on `feat/temporal-demo`. What differs:
+
+- **Flux follows this branch**, not an OCI artifact (`bootstrap/flux.tf`). Push a commit and the
+  cluster picks it up in a minute or two; a change in `alwayson/chart` also needs a new version in
+  its `Chart.yaml`. The sections "How it works" and "Releasing" below describe the upstream repository.
+- **Spots run on Gemini**, not on Claude: upstream reaches Claude through its author's Anthropic
+  organization. Set `durable.model` in `alwayson/chart/values.yaml` to change the model.
+- **Less load on the one Gemini key**: small models for chat and the pod's own reflection,
+  self-correction and ego's online evaluation off, no video call.
+
+In a codespace (4 cores, 16 GB or more) on this branch, with the Codespaces secrets `GEMINI_API_KEY`
+and `ABOX_GITHUB_TOKEN` (read-only; the prefix `GITHUB_` is reserved):
+
+```bash
+make run        # the cluster; run it again after the codespace stops, which wipes /tmp
+make ui         # port-forwards: alwayson 8090, chat 8008, Temporal 8233, AX Studio 8080, ego 8001
+make demo       # break demo-web; make demo-fix repairs it, make demo-down removes it
+```
+
+The chat page calls Matrix at `localhost:6167`, so open the codespace in desktop VS Code, which
+forwards the ports to your machine. The chat's user is `operator`; read the password with:
+
+```bash
+kubectl -n alwayson get secret alwayson-matrix -o jsonpath='{.data.operator-password}' | base64 -d; echo
+```
+
 ## What's included
 
 | Component | Role |

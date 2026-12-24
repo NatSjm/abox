@@ -41,6 +41,8 @@ spec:
             # The agent itself: decision, reflection, chat and voice on Gemini.
             - --gemini
             - --gemini-auth=apikey
+            - --chat-model={{ .Values.chatModel }}
+            - --reflection-model={{ .Values.reflectionModel }}
             - --reflection-prompt-seed=/prompts/reflection-system-prompt.md
             - --chat-prompt-seed=/prompts/chat-system-prompt.md
             # The agent's own reflection may close an issue it sees gone.
@@ -59,6 +61,7 @@ spec:
             - --otlp-endpoint={{ .Values.durable.traces.endpoint }}
             - --otlp-token-file=/ego/OTLP_TOKEN
             - --agent-model={{ .Values.durable.model }}
+            {{- if include "alwayson.claude" . }}
             - --anthropic-identity-key=/identity/key.pem
             - --anthropic-issuer={{ .Values.durable.anthropicIssuer }}
             - --anthropic-federation-rule=$(ANTHROPIC_RULE)
@@ -66,6 +69,7 @@ spec:
             - --anthropic-service-account=$(ANTHROPIC_ACCOUNT)
             - --anthropic-workspace=$(ANTHROPIC_WORKSPACE)
             - --anthropic-egress-secret=ax-system/alwayson-anthropic
+            {{- end }}
             # The loops on Temporal; each pass is a sub-agent on ATE.
             - --spot-reflection-interval={{ .Values.durable.reflectionInterval }}
             - --reasoning-interval={{ .Values.durable.reasoningInterval }}
@@ -95,8 +99,10 @@ spec:
             - {name: RUNWAYML_API_SECRET_FILE, value: /runway/RUNWAYML_API_SECRET}
             {{- end }}
           envFrom:
+            {{- if include "alwayson.claude" . }}
             - configMapRef:
                 name: alwayson-anthropic
+            {{- end }}
             - secretRef:
                 name: alwayson-xray
             - secretRef:
@@ -140,7 +146,9 @@ spec:
             - {name: kube, mountPath: /kube, readOnly: true}
             {{- if .Values.durable.enabled }}
             - {name: ego, mountPath: /ego, readOnly: true}
+            {{- if include "alwayson.claude" . }}
             - {name: identity, mountPath: /identity, readOnly: true}
+            {{- end }}
             {{- end }}
             {{- if .Values.durable.matrix.url }}
             - {name: matrix, mountPath: /matrix, readOnly: true}
@@ -177,10 +185,12 @@ spec:
           secret:
             secretName: alwayson-ego
             defaultMode: 0440
+        {{- if include "alwayson.claude" . }}
         - name: identity
           secret:
             secretName: alwayson-identity
             defaultMode: 0440
+        {{- end }}
         {{- end }}
         {{- if .Values.durable.matrix.url }}
         - name: matrix

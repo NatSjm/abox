@@ -22,47 +22,16 @@ module "flux_operator" {
 }
 
 # ==========================================
-# Bootstrap Flux ResourceSetInputProvider
-# ==========================================
-# Applied after the module because the ResourceSetInputProvider and ResourceSet
-# CRDs ship with the flux-operator chart, which the bootstrap Job installs.
-resource "kubectl_manifest" "rsip" {
-  depends_on = [module.flux_operator]
-
-  yaml_body = <<-YAML
-    apiVersion: fluxcd.controlplane.io/v1
-    kind: ResourceSetInputProvider
-    metadata:
-      name: releases-image
-      namespace: flux-system
-      annotations:
-        fluxcd.controlplane.io/reconcileEvery: 5m
-    spec:
-      type: OCIArtifactTag
-      url: ${var.oci_registry}/${var.releases_artifact}
-      filter:
-        # Pinned to main's own last release. flux-push.yaml fires on any v*
-        # tag and, until it learned to separate branches, pushed every tag
-        # into this one artifact repository -- 0.6.6 through 0.8.9 in
-        # oci://.../releases were all cut from feat/llmd-embeddings, not from
-        # main. An open ^\d+\.\d+\.\d+$ with limit 1 therefore resolves to
-        # 0.8.9 and a cluster bootstrapped from main runs that branch's
-        # bundle. Widen this again once those tags are gone from the registry
-        # and main cuts its next release.
-        includeTag: '${var.releases_filter}'
-        # Without semver the tags are sorted as text, and 1.0.9 beats 1.0.10.
-        semver: ">=0.0.0"
-        limit: 1
-      defaultValues:
-        tag: "${var.releases_version}"
-  YAML
-}
-
-# ==========================================
 # Bootstrap Flux ResourceSet
 # ==========================================
+# THIS FORK reads releases/ and alwayson/chart from its own Git branch, so a
+# pushed commit reaches the cluster with no tag, CI run or public package. The
+# upstream repository follows an OCI artifact instead.
+#
+# Applied after the module because the ResourceSet CRD ships with the
+# flux-operator chart, which the bootstrap Job installs.
 resource "kubectl_manifest" "rset" {
-  depends_on = [kubectl_manifest.rsip]
+  depends_on = [module.flux_operator]
 
   yaml_body = <<-YAML
     apiVersion: fluxcd.controlplane.io/v1
@@ -71,20 +40,17 @@ resource "kubectl_manifest" "rset" {
       name: releases
       namespace: flux-system
     spec:
-      inputsFrom:
-      - kind: ResourceSetInputProvider
-        name: releases-image
       resources:
       - apiVersion: source.toolkit.fluxcd.io/v1
-        kind: OCIRepository
+        kind: GitRepository
         metadata:
           name: releases
           namespace: flux-system
         spec:
-          interval: 2m
-          url: ${var.oci_registry}/${var.releases_artifact}
+          interval: 1m
+          url: ${var.releases_git_url}
           ref:
-            tag: "<< inputs.tag >>"
+            branch: ${var.releases_git_branch}
       - apiVersion: kustomize.toolkit.fluxcd.io/v1
         kind: Kustomization
         metadata:
@@ -93,9 +59,9 @@ resource "kubectl_manifest" "rset" {
         spec:
           interval: 2m
           sourceRef:
-            kind: OCIRepository
+            kind: GitRepository
             name: releases
-          path: ./crds
+          path: ./releases/crds
           prune: true
           wait: true
       - apiVersion: kustomize.toolkit.fluxcd.io/v1
@@ -108,9 +74,9 @@ resource "kubectl_manifest" "rset" {
           dependsOn:
             - name: releases-crds
           sourceRef:
-            kind: OCIRepository
+            kind: GitRepository
             name: releases
-          path: ./
+          path: ./releases
           prune: true
           wait: true
           retryInterval: 30s

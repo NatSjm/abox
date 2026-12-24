@@ -17,9 +17,11 @@
 #                   default agents start, and they cannot answer until it is set
 #   ATE_VERSION     kubectl-ate release (default v1.0.1)
 #   GEMINI_API_KEY, MCP_XRAY_TOKEN, GITHUB_PERSONAL_ACCESS_TOKEN
-#   RUNWAY_API_TOKEN      optional: alwayson's video call
 #                   alwayson's Gemini key, x-ray agent token (tenant alwayson)
 #                   and GitHub token; each unset one gets a placeholder
+#   ABOX_GITHUB_TOKEN  the same GitHub token under a name a Codespaces secret may
+#                   have (GITHUB_* is reserved)
+#   RUNWAY_API_TOKEN      optional: alwayson's video call
 set -euo pipefail
 umask 077
 
@@ -235,6 +237,7 @@ alwayson_secret() { # secret key
     log "WARNING: $2 is not set; $1 holds a placeholder"
   fi
 }
+: "${GITHUB_PERSONAL_ACCESS_TOKEN:=${ABOX_GITHUB_TOKEN:-}}"
 alwayson_secret alwayson-gemini GEMINI_API_KEY
 alwayson_secret alwayson-xray   MCP_XRAY_TOKEN
 alwayson_secret alwayson-github GITHUB_PERSONAL_ACCESS_TOKEN
@@ -350,6 +353,7 @@ TOML
   log "made matrix-config"
 fi
 
+# Only for a claude-* durable.model (alwayson/chart/values.yaml); not used with Gemini.
 # Claude without an API key (Anthropic Workload Identity Federation). The signing
 # key and the ids stay on this machine, outside the repository:
 #   $IDENTITY/key.pem   P-256, made here; register its public half at Anthropic
@@ -360,7 +364,7 @@ IDENTITY="${ALWAYSON_IDENTITY:-/workspaces/.alwayson-identity}"
 if [ ! -s "$IDENTITY/key.pem" ]; then
   ( umask 077; mkdir -p "$IDENTITY"
     openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$IDENTITY/key.pem" )
-  log "WARNING: made a new identity key: register its public half at Anthropic"
+  log "made a new identity key (only for claude-* models: register its public half at Anthropic)"
 fi
 kubectl -n alwayson create secret generic alwayson-identity --from-file=key.pem="$IDENTITY/key.pem" \
   --dry-run=client -o yaml | kubectl apply -f - >/dev/null
@@ -368,7 +372,7 @@ if [ -s "$IDENTITY/ids.env" ]; then
   kubectl -n alwayson create configmap alwayson-anthropic --from-env-file="$IDENTITY/ids.env" \
     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 else
-  log "WARNING: $IDENTITY/ids.env is missing; alwayson cannot reach Claude"
+  log "no $IDENTITY/ids.env: claude-* models are not available, Gemini is not affected"
 fi
 if ! have ax-system alwayson-anthropic; then
   printf 'unset' > "$tmp/anthropic"

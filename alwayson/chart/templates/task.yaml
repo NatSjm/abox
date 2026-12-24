@@ -111,12 +111,20 @@ spec:
                       # Spots talk in the leader's rooms; this token can only act as a spot.
                       - {header: x-matrix-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-matrix-spots/MATRIX_TOKEN"}
                       - {header: x-ego-token, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-ego/OTLP_TOKEN"}
+                {{- if include "alwayson.claude" . }}
                 - https:
                     hostnames: [api.anthropic.com]
                     effects:
                       replaceHeaders:
                       # The leader's short-lived federation token; no key exists.
                       - {header: Authorization, prefix: "Bearer ", credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-anthropic/ACCESS_TOKEN"}
+                {{- else }}
+                - https:
+                    hostnames: [generativelanguage.googleapis.com]
+                    effects:
+                      replaceHeaders:
+                      - {header: x-goog-api-key, credentialUri: "ate-secret://k8s.io/default/ax-system/alwayson-gemini/GEMINI_API_KEY"}
+                {{- end }}
                 - https:
                     hostnames: [api.github.com, raw.githubusercontent.com]
                     effects:
