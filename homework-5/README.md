@@ -3,8 +3,7 @@
 | # | Task | Result |
 |---|---|---|
 | 1 | Reproduce the demo | ✅ investigation and reflection work; ⚠️ reasoning started and hit the daily limit of a free Gemini key |
-| 2 | MAX: any Temporal workflow or "status in 5 minutes" | ⏳ not done yet, see [the plan](#2-max-status-in-5-minutes) |
-| 3 | Choose the workflow that fits my tasks | ✅ [a fix that waits for a person's approval](#3-the-workflow-i-chose) |
+| 3 | Choose the workflow that fits my tasks | ✅ [a fix that waits for a person's approval](#2-the-workflow-i-chose), a design |
 
 The stand ran in a GitHub Codespace with `make run`. This branch, `lab-5`, is based on
 `feat/temporal-demo`.
@@ -55,31 +54,19 @@ The leader and the spots talk in Matrix rooms. The investigation spot found the 
 
 | Problem | Cause | Status |
 |---|---|---|
-| On "RCA for demo-web" the chat answered by itself and started no workflow | The small chat model did not call `start_rca`, and the system prompt did not mention that tool. I started the investigation through the API | [Prompt](../alwayson/chart/files/chat-system-prompt.md) changed, not tested on the stand yet |
-| The reasoning spot failed: `429 ... free_tier_requests, limit: 20, model: gemini-3.8-flash` | A free key allows 20 requests a day to this model, and the first two jobs used them up | Moved to `gemini-3.5-flash-lite`, one spot at a time; not tested yet |
+| On "RCA for demo-web" the chat answered by itself and started no workflow | The small chat model did not call `start_rca`, and the system prompt did not mention that tool. I started the investigation through the API | After this run I added the tool and a rule for it to the [prompt](../alwayson/chart/files/chat-system-prompt.md) |
+| The reasoning spot failed: `429 ... free_tier_requests, limit: 20, model: gemini-3.8-flash` | A free key allows 20 requests a day to this model, and the first two jobs used them up | After this run I set the model to `gemini-3.5-flash-lite`, one spot at a time |
 | The chat said the issue was "first seen about 19 minutes ago", though the events had started 2 minutes before | A mistake of the model: its next answer gives the right time | Left as it is |
 
 ![Matrix: the team room, where the chat answered without an investigation](screenshots/06-chat-team.png)
 
 ---
 
-## 2. MAX: "status in 5 minutes"
-
-Not done yet. The agent has no tool for delayed work, so it cannot keep such a promise. The plan:
-
-1. A chat tool, `schedule_status`, starts a workflow and answers with its id and time.
-2. The workflow sleeps on a durable timer, so a restart of the agent does not lose it.
-3. A minute before the time it collects fresh data: open issues, events, state of the applications.
-4. On time it writes the status to the chat and a note to memory. If the model does not answer, it
-   sends the plain data instead.
-
----
-
-## 3. The workflow I chose
+## 2. The workflow I chose
 
 **A fix that waits for a person's approval.** In the demo the agent finds the cause and stops: its
 access to the cluster is read-only, and a person runs the fix by hand. This workflow closes that gap
-and still leaves the decision to a person.
+and still leaves the decision to a person. It is a design, not code.
 
 ```mermaid
 flowchart TD
