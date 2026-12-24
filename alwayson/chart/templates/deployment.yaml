@@ -42,6 +42,7 @@ spec:
             - --gemini
             - --gemini-auth=apikey
             - --chat-model={{ .Values.chatModel }}
+            - --reflection={{ .Values.reflection }}
             - --reflection-model={{ .Values.reflectionModel }}
             - --reflection-prompt-seed=/prompts/reflection-system-prompt.md
             - --chat-prompt-seed=/prompts/chat-system-prompt.md
@@ -61,6 +62,7 @@ spec:
             - --otlp-endpoint={{ .Values.durable.traces.endpoint }}
             - --otlp-token-file=/ego/OTLP_TOKEN
             - --agent-model={{ .Values.durable.model }}
+            - --max-spots={{ .Values.durable.maxSpots }}
             {{- if include "alwayson.claude" . }}
             - --anthropic-identity-key=/identity/key.pem
             - --anthropic-issuer={{ .Values.durable.anthropicIssuer }}

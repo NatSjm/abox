@@ -9,9 +9,13 @@ xrayMap: abox-services
 # Where the notes of the x-ray tenant "alwayson" are searched. The default,
 # "session", is the map of a server without tenants.
 xrayMemoryMap: mem.alwayson
-# The pod's own models. Small ones: chat, reflection and the spots share one
-# Gemini key, and quotas are counted per model.
+# A free Gemini key allows 20 requests a day to gemini-3-flash-preview and to
+# gemini-3.8-flash (24 Dec 2026), which one investigation nearly uses up. With a
+# paid key set gemini-3-flash-preview here and gemini-3.8-flash in durable.model.
 chatModel: gemini-3.5-flash-lite
+# The pod's own reflection. Off: the loop on Temporal does the same work, and
+# both would share the model's tokens per minute.
+reflection: false
 reflectionModel: gemini-3.5-flash-lite
 pod:
   # In-cluster, with the pod's own x-ray key (Secret alwayson-xray).
@@ -46,7 +50,9 @@ durable:
   # The model of the spots. gemini-*: the key of `make seed`, which the egress
   # gateway adds. claude-*: Workload Identity Federation (see scripts/seed.sh),
   # which needs an Anthropic organization; the ids are not in this file.
-  model: gemini-3.8-flash
+  model: gemini-3.5-flash-lite
+  # Spots at work at once; other jobs wait. One, for the tokens per minute.
+  maxSpots: 1
   anthropicIssuer: https://alwayson.abox.internal
   # The loops on Temporal. Each pass is a sub-agent on ATE: reflection looks for
   # patterns in the issues that changed, reasoning builds knowledge from issues

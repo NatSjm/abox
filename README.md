@@ -13,8 +13,11 @@ Homework 5 of the "Always-on Agents" course, based on `feat/temporal-demo`. What
   its `Chart.yaml`. The sections "How it works" and "Releasing" below describe the upstream repository.
 - **Spots run on Gemini**, not on Claude: upstream reaches Claude through its author's Anthropic
   organization. Set `durable.model` in `alwayson/chart/values.yaml` to change the model.
-- **Less load on the one Gemini key**: small models for chat and the pod's own reflection,
-  self-correction and ego's online evaluation off, no video call.
+- **It fits a free Gemini key**: `gemini-3.5-flash-lite` for chat and spots (the larger Flash models
+  allow 20 requests a day), one spot at a time, the pod's own reflection, self-correction and ego's
+  online evaluation off, no video call.
+- **The chat starts investigations**: its system prompt names `start_rca`; without that the small
+  model answered "RCA for demo-web" itself.
 
 In a codespace (4 cores, 16 GB or more) on this branch, with the Codespaces secrets `GEMINI_API_KEY`
 and `ABOX_GITHUB_TOKEN` (read-only; the prefix `GITHUB_` is reserved):
