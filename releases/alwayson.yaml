@@ -2,7 +2,8 @@
 # Events, keeps issues in x-ray memory, serves a UI and MCP on port 8090. The
 # chart (alwayson/chart) runs it twice: a Deployment, and an AX Task (an Agent
 # Substrate actor that AX Studio lists). Each has its own x-ray tenant and key:
-# `make alwayson-xray`. Image and chart: ghcr.io/triageagent-dev.
+# `make alwayson-xray`. The chart comes from this branch (bootstrap/flux.tf):
+# Flux upgrades only when the version in alwayson/chart/Chart.yaml changes.
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -20,13 +21,15 @@ spec:
   dependsOn:
     - name: substrate
       namespace: ate-system
+    # Its chart brings the MemoryCell CRD of the service map.
+    - name: xray
+      namespace: xray
   chart:
     spec:
-      chart: alwayson
-      version: "0.1.1"
+      chart: ./alwayson/chart
       sourceRef:
-        kind: HelmRepository
-        name: triageagent
+        kind: GitRepository
+        name: releases
         namespace: flux-system
   install:
     remediation:

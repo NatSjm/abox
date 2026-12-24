@@ -2,10 +2,26 @@ image:
   repository: ghcr.io/triageagent-dev/alwayson
   digest: sha256:d351a9f837c6ea0ccc7c6f112f4c6bccbb25989816cdf10bac3ba9e69e07be04
 workspace: abox
-xrayMap: trial-triage-services
+# The service map, installed by templates/map.yaml.
+xrayMap: abox-services
+# Off, and a small chat model: the pod and the Task share one Gemini quota.
+reflection: false
+chatModel: gemini-3.5-flash-lite
+# Tools the model may call. On GitHub this image allows only repositories of
+# triageagent-dev, whatever the token can read. Not k8s configuration_view: in
+# the Task it returns the kubeconfig, with its token.
+allowTools:
+  k8s: events_list,namespaces_list,nodes_top,pods_get,pods_list,pods_list_in_namespace,pods_log,pods_top,resources_get,resources_list
+  gh: get_file_contents,list_commits,list_branches,list_releases,get_latest_release,get_release_by_tag,list_tags,get_tag,search_code
 pod:
   # In-cluster, with the pod's own x-ray key (Secret alwayson-xray).
   xrayURL: http://xray.xray.svc.cluster.local/mcp/t/alwayson
+  # Where the notes of this x-ray tenant are searched. The flag's default,
+  # "session", is the map of a server without tenants.
+  xrayMemoryMap: mem.alwayson
+  # Root certificates (scripts/seed.sh): the image has none, so without them the
+  # pod can verify no HTTPS call, neither to Gemini nor to GitHub.
+  caConfigMap: alwayson-ca
 task:
   # The same agent as an AX Task (an Agent Substrate actor, listed by AX Studio).
   enabled: true
@@ -14,4 +30,5 @@ task:
   # Through the gateway over HTTPS; the egress gateway adds the task's x-ray
   # key (Secret ax-system/alwayson-ate-xray), so the task never holds it.
   xrayURL: https://agentgateway-external.agentgateway-system.svc.cluster.local/mcp/t/alwayson-ate
+  xrayMemoryMap: mem.alwayson-ate
   xrayHost: agentgateway-external.agentgateway-system.svc.cluster.local

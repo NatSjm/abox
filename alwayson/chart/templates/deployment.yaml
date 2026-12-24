@@ -35,9 +35,11 @@ spec:
             - --workspace={{ .Values.workspace }}
             - --mcp-listen=:8090
             - --mcp-server=xray={{ .Values.pod.xrayURL }}
-            - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
-            - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
-            - --xray-map={{ .Values.xrayMap }}
+            - --xray-memory-map={{ .Values.pod.xrayMemoryMap }}
+            {{- include "alwayson.commonArgs" . | nindent 12 }}
+          env:
+            # Inherited by the MCP servers alwayson starts.
+            - {name: SSL_CERT_FILE, value: /ca/ca-certificates.crt}
           envFrom:
             - secretRef:
                 name: alwayson-gemini
@@ -48,9 +50,12 @@ spec:
           ports:
             - name: http
               containerPort: 8090
+          # Not before the port is open: a failed probe is a Warning event, and
+          # the agent would open an issue about its own start.
           readinessProbe:
             tcpSocket:
               port: http
+            initialDelaySeconds: 20
             periodSeconds: 10
           livenessProbe:
             tcpSocket:
@@ -71,6 +76,10 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            - {name: ca, mountPath: /ca, readOnly: true}
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: ca
+          configMap:
+            name: {{ .Values.pod.caConfigMap }}

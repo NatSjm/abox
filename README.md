@@ -4,6 +4,30 @@
 
 `make run` gives you a local Kubernetes cluster with everything an AI project needs: an AI-aware API gateway, a sandboxed agent runtime, agent evaluation, and agent memory — ready to use.
 
+## This fork: lab-4
+
+Homework 4 of the "Always-on Agents" course, based on `feat/ax-studio`. What differs:
+
+- **Flux follows this branch**, not an OCI artifact (`bootstrap/flux.tf`). Push a commit and the
+  cluster picks it up in a minute or two; a change in `alwayson/chart` also needs a new version in its `Chart.yaml`.
+  The sections "How it works" and "Releasing" below describe the upstream repository.
+- **alwayson can reach x-ray, Kubernetes and GitHub**: a service map, root certificates for the pod,
+  and x-ray keys made by `make run` for both the pod and the AX Task. On GitHub the image itself allows only
+  repositories of `triageagent-dev`.
+- **Codespaces**: Docker's data is kept on `/tmp`, which is wiped when the codespace stops.
+  Run `make run` again after a stop.
+
+In a codespace (4 cores, 16 GB) on this branch, with the Codespaces secrets `GEMINI_API_KEY` and
+`ABOX_GITHUB_TOKEN` (read-only; the prefix `GITHUB_` is reserved):
+
+```bash
+make run
+kubectl -n alwayson port-forward svc/alwayson 8090    # the agent's UI
+~/.ax/bin/ax --context kind-abox get tasks            # alwayson as an AX Task
+```
+
+To give the agent something to find: `kubectl create deployment demo-web --image=nginx:no-such-tag`.
+
 ## What's included
 
 | Component | Role |

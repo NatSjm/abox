@@ -19,6 +19,8 @@
 #   GEMINI_API_KEY, MCP_XRAY_TOKEN, GITHUB_PERSONAL_ACCESS_TOKEN
 #                   alwayson's Gemini key, x-ray agent token (tenant alwayson)
 #                   and GitHub token; each unset one gets a placeholder
+#   ABOX_GITHUB_TOKEN  the same GitHub token under a name a Codespaces secret may
+#                   have (GITHUB_* is reserved)
 set -euo pipefail
 umask 077
 
@@ -210,9 +212,16 @@ alwayson_secret() { # secret key
     log "WARNING: $2 is not set; $1 holds a placeholder"
   fi
 }
+: "${GITHUB_PERSONAL_ACCESS_TOKEN:=${ABOX_GITHUB_TOKEN:-}}"
 alwayson_secret alwayson-gemini GEMINI_API_KEY
 alwayson_secret alwayson-xray   MCP_XRAY_TOKEN
 alwayson_secret alwayson-github GITHUB_PERSONAL_ACCESS_TOKEN
+
+# Root certificates for the alwayson pod: its image has none.
+roots=/etc/ssl/certs/ca-certificates.crt
+[ -r "$roots" ] || roots=/etc/ssl/cert.pem
+kubectl -n alwayson create configmap alwayson-ca --from-file=ca-certificates.crt="$roots" \
+  --dry-run=client -o yaml | kubectl apply --server-side -f - >/dev/null
 
 # The keys the egress gateway adds for the alwayson AX Task: copies in
 # ax-system, labelled so Substrate may hand them out.
