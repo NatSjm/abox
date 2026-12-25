@@ -25,6 +25,9 @@ spec:
     # Its chart brings the MemoryCell CRD of the service map.
     - name: xray
       namespace: xray
+    # The pod connects to its MCP servers once, at its start.
+    - name: followup
+      namespace: followup
   chart:
     spec:
       chart: ./alwayson/chart

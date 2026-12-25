@@ -13,3 +13,4 @@ resources:
   - alwayson.yaml
   - temporal.yaml
   - matrix.yaml
+  - followup.yaml

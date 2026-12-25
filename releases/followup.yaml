@@ -1,0 +1,32 @@
+# followup (followup/): this fork's own Temporal workflow, "status in 5 minutes".
+# A worker of its own, next to alwayson's: the chat starts the workflow through
+# an MCP tool, and the workflow answers in the chat when the time comes. The
+# chart comes from this branch; Flux upgrades only when the version in
+# followup/chart/Chart.yaml changes.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: followup
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: followup
+  namespace: followup
+spec:
+  interval: 1h
+  timeout: 15m
+  releaseName: followup
+  chart:
+    spec:
+      chart: ./followup/chart
+      sourceRef:
+        kind: GitRepository
+        name: releases
+        namespace: flux-system
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    remediation:
+      retries: -1

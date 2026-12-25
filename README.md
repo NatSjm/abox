@@ -19,6 +19,8 @@ Homework 5 of the "Always-on Agents" course, based on `feat/temporal-demo`.
   online evaluation off, no video call.
 - **The chat starts investigations**: its system prompt names `start_rca`; without that the small
   model answered "RCA for demo-web" itself.
+- **"status in 5 minutes" works**: [followup](followup/README.md), a Temporal workflow of this fork,
+  waits and then writes in the chat what changed.
 
 In a codespace (4 cores, 16 GB or more) on this branch, with the Codespaces secrets `GEMINI_API_KEY`
 and `ABOX_GITHUB_TOKEN` (read-only; the prefix `GITHUB_` is reserved):

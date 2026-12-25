@@ -36,6 +36,9 @@ spec:
             - --mcp-server=xray={{ .Values.pod.xrayURL }}
             - --mcp-server=k8s=cmd:kubernetes-mcp-server --config /etc/alwayson/k8s-mcp.toml
             - --mcp-server=gh=cmd:github-mcp-server stdio --read-only
+            {{- if .Values.followupMCP }}
+            - --mcp-server=followup={{ .Values.followupMCP }}
+            {{- end }}
             - --xray-map={{ .Values.xrayMap }}
             - --xray-memory-map={{ .Values.xrayMemoryMap }}
             # The agent itself: decision, reflection, chat and voice on Gemini.
