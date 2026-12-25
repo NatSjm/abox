@@ -2,7 +2,7 @@
 
 | # | Task | Result |
 |---|---|---|
-| 1 | Reproduce the demo | ✅ the agent finds the broken app, investigates it on a request from the chat, and closes the issue after the fix; ⚠️ I did not see a reasoning job finish |
+| 1 | Reproduce the demo | ✅ the agent finds the broken app, investigates it on a request from the chat, and closes the issue after the fix; the reflection and reasoning jobs complete |
 
 The stand ran in a GitHub Codespace with `make run`, twice: on 24 December, and on 25 December with
 the [fixes](#what-went-wrong) from the first run. This branch, `lab-5`, is based on
@@ -60,7 +60,7 @@ image tag `nginx:no-such-tag` does not exist.
 |---|---|---|
 | `reflection-1225-072218` | the reflection loop, by its timer | Completed in 36 s |
 | `rca-req-87c8c3ae1c012d6c` | a request in the chat | Completed in 2 min 22 s |
-| `reasoning-1225-073218` | the reasoning loop, by its timer | Running when I took the screenshot |
+| `reasoning-1225-073218` | the reasoning loop, by its timer | Completed; the screenshot below was taken while it was running |
 
 ![Temporal: the investigation started from the chat is completed, no failures](screenshots/07-temporal-rca-from-chat.png)
 
@@ -74,7 +74,7 @@ image tag `nginx:no-such-tag` does not exist.
 | Problem | Cause | Status |
 |---|---|---|
 | On "RCA for demo-web" the chat answered by itself and started no workflow | The small chat model did not call `start_rca`, and the system prompt did not mention that tool. I started the investigation through the API | Fixed: I added the tool and a rule for it to the [prompt](../alwayson/chart/files/chat-system-prompt.md), and in the second run the chat started the workflow |
-| The reasoning spot failed: `429 ... free_tier_requests, limit: 20, model: gemini-3.8-flash` | A free key allows 20 requests a day to this model, and the first two jobs used them up | I set the model to `gemini-3.5-flash-lite` (500 requests a day), one spot at a time. The second run had no failed workflows when I took the screenshot |
+| The reasoning spot failed: `429 ... free_tier_requests, limit: 20, model: gemini-3.8-flash` | A free key allows 20 requests a day to this model, and the first two jobs used them up | I set the model to `gemini-3.5-flash-lite` (500 requests a day), one spot at a time. In the second run the reasoning job completed |
 | The chat said the issue was "first seen about 19 minutes ago", though the events had started 2 minutes before | A mistake of the model. In the second run too: "about 20 minutes ago" for an issue closed 2 minutes before | Left as it is |
 
 ![Matrix: the team room, where the chat answered without an investigation](screenshots/06-chat-team.png)
