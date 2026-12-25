@@ -125,6 +125,11 @@ terminal the workflow changed the image, and `demo-web` became ready:
 
 ![Matrix: the proposal, the refusal to approve it in the chat, and the applied fix](screenshots/11-chat-approved-fix.png)
 
+In Temporal: the checks and the proposal, then the timer of 30 minutes, stopped after about 2 minutes by
+my signal `decide`. Only after it comes `set_image`, and seconds later the deployment is ready:
+
+![Temporal: the timer of 30 minutes, the signal decide, then set_image and is_ready](screenshots/12-temporal-approved-fix.png)
+
 | What was checked | Where |
 |---|---|
 | Approval | On the stand |
