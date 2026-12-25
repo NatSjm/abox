@@ -5,8 +5,8 @@ workspace: abox
 # Watch Applications (releases/application.yaml): a workload that is Ready
 # again closes its issues, which Warning events alone never could.
 watchApplications: true
-# This fork's own Temporal workflow, "status in 5 minutes" (followup/): the chat
-# gets its tools as followup_*. Empty is off.
+# This fork's own Temporal workflows (followup/): the chat gets their tools as
+# followup_*. Empty is off.
 followupMCP: http://followup.followup.svc.cluster.local:8080/mcp
 xrayMap: abox-services
 # Where the notes of the x-ray tenant "alwayson" are searched. The default,

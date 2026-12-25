@@ -1,8 +1,9 @@
-"""The followup service: a Temporal worker and the MCP tools that start its workflow.
+"""The followup service: a Temporal worker and the MCP tools that start its workflows.
 
 alwayson connects to the tools (--mcp-server=followup=...), so its chat can call
 them. The worker reads issues and writes in the chat through alwayson's own MCP
-endpoint, and has no access to Kubernetes.
+endpoint. In Kubernetes it may change one deployment, after a person approved it.
+There is no tool to approve: a model must not answer its own proposal.
 """
 
 import asyncio
@@ -21,14 +22,18 @@ from pydantic import Field
 from starlette.responses import Response
 from temporalio import activity
 from temporalio.client import Client, WorkflowExecutionStatus
-from temporalio.common import WorkflowIDConflictPolicy
+from temporalio.common import WorkflowIDConflictPolicy, WorkflowIDReusePolicy
+from temporalio.exceptions import WorkflowAlreadyStartedError
 from temporalio.service import RPCError
 from temporalio.worker import Worker
 
+from cluster import is_ready, read_image, set_image, tag_exists
+from fix import ApprovedFixWorkflow, FixRequest
 from workflow import MAX_MINUTES, TASK_QUEUE, Issue, StatusLaterWorkflow, StatusRequest
 
 TEMPORAL = os.environ.get("TEMPORAL_ADDRESS", "temporal.temporal.svc.cluster.local:7233")
 ALWAYSON = os.environ.get("ALWAYSON_MCP_URL", "http://alwayson.alwayson.svc.cluster.local:8090/mcp")
+FIX_DEPLOYMENT = os.environ.get("FIX_DEPLOYMENT", "demo-web")
 PORT = int(os.environ.get("PORT", "8080"))
 
 log = logging.getLogger("followup")
@@ -118,6 +123,52 @@ def tools(temporal: Client) -> MCPServer:
         await handle.signal(StatusLaterWorkflow.cancel)
         return {"id": id, "state": "cancelled"}
 
+    @mcp.tool()
+    async def propose_fix(
+        image: Annotated[str, Field(description="the image to run, name:tag; only the tag may differ from the current one")],
+        deployment: Annotated[str, Field(description="the deployment to fix")] = FIX_DEPLOYMENT,
+    ) -> dict[str, str]:
+        """Propose to change the image of a deployment. The proposal is written in the team chat and
+        waits for a person, who approves or rejects it with a command. You cannot approve it, and
+        nothing changes before that. Returns the id of the proposal, or why it was refused."""
+        if deployment != FIX_DEPLOYMENT:
+            raise ToolError(f"not proposed: I may only change {FIX_DEPLOYMENT}")
+        wid = f"fix-{deployment}-{datetime.now(timezone.utc):%m%d-%H%M%S}"
+        waiting = "WorkflowType='ApprovedFixWorkflow' AND ExecutionStatus='Running'"
+        try:
+            async for w in temporal.list_workflows(waiting):
+                raise ToolError(f"not proposed: {w.id} is still open, a person has to answer it first")
+            handle = await temporal.start_workflow(
+                ApprovedFixWorkflow.run,
+                FixRequest(deployment=deployment, image=image),
+                id=wid,
+                # An id is one proposal: a late approval must not meet another one.
+                id_reuse_policy=WorkflowIDReusePolicy.REJECT_DUPLICATE,
+                task_queue=TASK_QUEUE,
+                rpc_timeout=timedelta(seconds=10),
+            )
+            for _ in range(20):
+                state = await handle.query(ApprovedFixWorkflow.state)
+                if state.phase != "checking":
+                    break
+                await asyncio.sleep(1)
+        except WorkflowAlreadyStartedError as err:
+            raise ToolError(f"not proposed: {wid} exists already, try again") from err
+        except RPCError as err:
+            raise ToolError(f"not proposed, Temporal did not accept it: {err}") from err
+        if state.phase == "refused":
+            raise ToolError(f"not proposed: {state.note}")
+        return {"id": wid, "state": state.phase, "change": f"{state.old} -> {image}"}
+
+    @mcp.tool()
+    async def get_fix(id: Annotated[str, Field(description="id that propose_fix returned")]) -> dict[str, str]:
+        """Where a proposed fix is: waiting for a person, fixed, rolled back, rejected or expired."""
+        try:
+            state = await temporal.get_workflow_handle_for(ApprovedFixWorkflow.run, id).query(ApprovedFixWorkflow.state)
+        except RPCError as err:
+            raise ToolError(f"no proposed fix {id}: {err}") from err
+        return {"id": id, "state": state.phase, "note": state.note}
+
     return mcp
 
 
@@ -153,7 +204,12 @@ async def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     temporal = await connect()
     server = uvicorn.Server(uvicorn.Config(web(tools(temporal)), host="0.0.0.0", port=PORT, log_level="warning"))
-    async with Worker(temporal, task_queue=TASK_QUEUE, workflows=[StatusLaterWorkflow], activities=[look, say]):
+    async with Worker(
+        temporal,
+        task_queue=TASK_QUEUE,
+        workflows=[StatusLaterWorkflow, ApprovedFixWorkflow],
+        activities=[look, say, read_image, tag_exists, set_image, is_ready],
+    ):
         log.info("worker started on %s, tools on :%d/mcp", TEMPORAL, PORT)
         await server.serve()
 

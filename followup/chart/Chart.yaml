@@ -1,5 +1,5 @@
 apiVersion: v2
 name: followup
-description: '"Status in 5 minutes": a Temporal workflow of this fork, started from the alwayson chat.'
-version: 0.1.0
-appVersion: "0.1.0"
+description: 'Temporal workflows of this fork, started from the alwayson chat: "status in 5 minutes" and a fix that a person approves.'
+version: 0.2.0
+appVersion: "0.2.0"

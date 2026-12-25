@@ -1,7 +1,7 @@
-# followup (followup/): this fork's own Temporal workflow, "status in 5 minutes".
-# A worker of its own, next to alwayson's: the chat starts the workflow through
-# an MCP tool, and the workflow answers in the chat when the time comes. The
-# chart comes from this branch; Flux upgrades only when the version in
+# followup (followup/): this fork's own Temporal workflows, "status in 5 minutes"
+# and a fix that a person approves. A worker of its own, next to alwayson's: the
+# chat starts a workflow through an MCP tool, and the workflow answers in the
+# chat. The chart comes from this branch; Flux upgrades only when the version in
 # followup/chart/Chart.yaml changes.
 apiVersion: v1
 kind: Namespace

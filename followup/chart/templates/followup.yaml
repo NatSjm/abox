@@ -4,10 +4,42 @@ metadata:
   name: followup
   namespace: {{ .Release.Namespace }}
 data:
-  {{- range tuple "service.py" "workflow.py" "requirements.txt" }}
+  {{- range tuple "service.py" "workflow.py" "fix.py" "cluster.py" "requirements.txt" }}
   {{ . }}: |-
 {{ $.Files.Get (printf "files/%s" .) | trimSuffix "\n" | indent 4 }}
   {{- end }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: followup
+  namespace: {{ .Release.Namespace }}
+---
+# All it may do in Kubernetes: read and patch one deployment.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: followup-fix
+  namespace: {{ .Values.fix.namespace }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: [{{ .Values.fix.deployment | quote }}]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: followup-fix
+  namespace: {{ .Values.fix.namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: followup-fix
+subjects:
+  - kind: ServiceAccount
+    name: followup
+    namespace: {{ .Release.Namespace }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -27,9 +59,10 @@ spec:
         app.kubernetes.io/name: followup
       annotations:
         # New code restarts the pod. Timers are in Temporal and are not lost.
-        checksum/files: {{ print (.Files.Get "files/service.py") (.Files.Get "files/workflow.py") (.Files.Get "files/requirements.txt") | sha256sum }}
+        checksum/files: {{ (.Files.Glob "files/*").AsConfig | sha256sum }}
     spec:
-      # It asks alwayson, never Kubernetes.
+      serviceAccountName: followup
+      # Mounted by hand, so that pip never sees the token.
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -66,6 +99,8 @@ spec:
             - {name: PYTHONUNBUFFERED, value: "1"}
             - {name: TEMPORAL_ADDRESS, value: {{ .Values.temporal | quote }}}
             - {name: ALWAYSON_MCP_URL, value: {{ .Values.alwaysonMCP | quote }}}
+            - {name: FIX_NAMESPACE, value: {{ .Values.fix.namespace | quote }}}
+            - {name: FIX_DEPLOYMENT, value: {{ .Values.fix.deployment | quote }}}
           ports:
             - {name: http, containerPort: 8080}
           # Not before the port is open: a failed probe is a Warning event, and
@@ -82,8 +117,17 @@ spec:
           volumeMounts:
             - {name: app, mountPath: /app, readOnly: true}
             - {name: deps, mountPath: /deps, readOnly: true}
+            - {name: account, mountPath: /var/run/secrets/followup, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       volumes:
+        - name: account
+          projected:
+            defaultMode: 0440
+            sources:
+              - serviceAccountToken: {path: token, expirationSeconds: 3600}
+              - configMap:
+                  name: kube-root-ca.crt
+                  items: [{key: ca.crt, path: ca.crt}]
         - name: app
           configMap: {name: followup}
         - name: deps

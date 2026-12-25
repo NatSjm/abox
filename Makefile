@@ -12,6 +12,7 @@ help:
 	@echo "  alwayson-publish - Build and push the alwayson image and chart"
 	@echo "  studio     - Install the AX CLI and AX Studio and (re)start Studio on :8080"
 	@echo "  demo       - Break demo-web (Deployment + Application); demo-fix repairs it, demo-down removes it"
+	@echo "  fix-approve - Approve a fix proposed in the chat (ID=fix-...); fix-reject rejects it"
 
 run:
 	@bash scripts/setup.sh
@@ -94,7 +95,16 @@ rsi-approve:
 rsi-reject:
 	$(RSI) signal -w alwayson-rsi-loop --name decide --input '{"ID":"$(ID)","Approve":false}'
 
-.PHONY: alwayson-xray alwayson-publish studio demo demo-fix demo-down rsi rsi-rules rsi-approve rsi-reject
+# The approved fix (followup/): answer a proposal, by the id in the chat.
+FIX = $(if $(ID),kubectl -n temporal exec deploy/temporal -- temporal workflow signal -w '$(ID)' --name decide,$(error say which one: ID=fix-...))
+
+fix-approve:
+	$(FIX) --input '{"approve":true}'
+
+fix-reject:
+	$(FIX) --input '{"approve":false}'
+
+.PHONY: fix-approve fix-reject alwayson-xray alwayson-publish studio demo demo-fix demo-down rsi rsi-rules rsi-approve rsi-reject
 
 # Open every page of the demo (run in the codespace).
 ui:
