@@ -3,10 +3,12 @@
 | # | Task | Result |
 |---|---|---|
 | 1 | Reproduce the demo | ✅ the agent finds the broken app, investigates it on a request from the chat, and closes the issue after the fix; the reflection and reasoning jobs complete |
+| 2 | MAX: a Temporal workflow, or "status in 5 minutes" | ✅ [status in 5 minutes](#status-in-5-minutes) |
+| 3 | Choose the workflow that fits my tasks | ✅ [a fix that waits for a person's approval](#a-fix-that-waits-for-approval) |
 
-The stand ran in a GitHub Codespace with `make run`, twice: on 24 December, and on 25 December with
-the [fixes](#what-went-wrong) from the first run. This branch, `lab-5`, is based on
-`feat/temporal-demo`.
+The stand ran in a GitHub Codespace with `make run`: on 24 December, on 25 December with the
+[fixes](#what-went-wrong) from the first run, and once more that day for [my workflows](#my-workflows).
+This branch, `lab-5`, is based on `feat/temporal-demo`.
 
 ---
 
@@ -78,3 +80,56 @@ image tag `nginx:no-such-tag` does not exist.
 | The chat said the issue was "first seen about 19 minutes ago", though the events had started 2 minutes before | A mistake of the model. In the second run too: "about 20 minutes ago" for an issue closed 2 minutes before | Left as it is |
 
 ![Matrix: the team room, where the chat answered without an investigation](screenshots/06-chat-team.png)
+
+---
+
+## My workflows
+
+Both are in [followup](../followup/README.md), a Python service of this fork next to alwayson. The chat
+starts them through MCP tools, and they answer in the team room. The code of alwayson is not changed,
+only its settings and the chat prompt.
+
+### Status in 5 minutes
+
+A chat model cannot wait, so `StatusLaterWorkflow` waits for it: it reads the issues, sleeps on a
+durable timer, reads them again and writes what changed. No model writes this message.
+
+I asked at 09:57 and ran `make demo-fix` while it waited. The answer came at 10:02: `iss-1` was closed,
+and a new issue, `iss-2`, was open.
+
+![Matrix: the promise at 09:57 and the status at 10:02](screenshots/09-chat-status-in-5-min.png)
+
+![Temporal: look, a timer of 5 minutes, look, say](screenshots/10-temporal-status-later.png)
+
+### A fix that waits for approval
+
+I chose this one because in the demo the agent finds the cause and stops there: a person has to make
+the fix by hand. Here the agent proposes the fix, and the decision stays with a person.
+
+```mermaid
+flowchart TD
+    A[Chat: propose a fix] --> B{Same image, and<br/>the tag exists?}
+    B -- no --> R[Refuse]
+    B -- yes --> C[Ask in the team room]
+    C --> D{{Signal, or a durable timer of 30 min}}
+    D -- rejected, or no answer --> E[Change nothing]
+    D -- approved --> F[Change the image]
+    F --> G{Ready within 2 min?}
+    G -- yes --> H[Tell the team]
+    G -- no --> I[Put the old image back]
+```
+
+On the stand I wrote `propose a fix for demo-web: nginx:1.27`. When I typed the approval into the chat,
+the agent refused it: it has no tool to approve its own proposal. After `make fix-approve` in the
+terminal the workflow changed the image, and `demo-web` became ready:
+
+![Matrix: the proposal, the refusal to approve it in the chat, and the applied fix](screenshots/11-chat-approved-fix.png)
+
+| What was checked | Where |
+|---|---|
+| Approval | On the stand |
+| Rejection; a refused tag, image or deployment | On a separate kind cluster |
+| Rollback when the deployment does not become ready, with a restart of the service while it waited | On a separate kind cluster |
+| No answer in 30 minutes; somebody else changed the image | Only in the [tests](../followup/tests), on a Temporal server that skips time |
+
+In the cluster the service may read and patch one deployment, `demo-web`, and nothing else.

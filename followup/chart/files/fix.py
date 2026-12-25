@@ -104,8 +104,9 @@ class ApprovedFixWorkflow:
         minutes = int(DECIDE_WITHIN.total_seconds() // 60)
         await self._say(
             f"Proposed fix for {req.deployment}: {old} -> {req.image}. Nothing is changed yet.\n"
-            f"Approve: make fix-approve ID={me}\n"
-            f"Reject: make fix-reject ID={me}\n"
+            "A person answers in a terminal, not here:\n"
+            f"make fix-approve ID={me}\n"
+            f"make fix-reject ID={me}\n"
             f"Without an answer in {minutes} min nothing changes."
         )
         # From here on a decision counts: people can have read the proposal.
